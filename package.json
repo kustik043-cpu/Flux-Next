@@ -1,0 +1,70 @@
+{
+  "name": "flux-next",
+  "version": "0.5.0",
+  "description": "Flux Next — Windows desktop client for sing-box",
+  "main": "main.js",
+  "author": "Flux",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "icon": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-icon.ps1",
+    "test": "node test/uri.test.js && node test/subscription.test.js && node --test test/next.test.js && node --test test/release.test.js",
+    "dist": "electron-builder --win nsis portable --x64 --publish never && node scripts/checksums.cjs",
+    "test:ui": "electron test/ui.cjs",
+    "core:install": "node src/core-install.js"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.flux.next",
+    "productName": "Flux Next",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "renderer/**/*",
+      "assets/**/*"
+    ],
+    "extraResources": [
+      "LICENSE",
+      "THIRD_PARTY.md",
+      "PRIVACY.md"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/flux.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Flux Next",
+      "artifactName": "Flux-Next-Setup-${version}-x64.exe",
+      "installerLanguages": [
+        "ru_RU",
+        "en_US"
+      ]
+    },
+    "portable": {
+      "artifactName": "Flux-Next-Portable-${version}-x64.exe",
+      "requestExecutionLevel": "user"
+    },
+    "electronLanguages": [
+      "ru",
+      "en-US"
+    ]
+  },
+  "overrides": {
+    "minimatch@>=7": "11.0.31",
+    "tar@>=7": "8.2.3",
+    "semver@>=7": "7.8.6"
+  }
+}

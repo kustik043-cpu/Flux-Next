@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Flux Next</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="cities.css" />
+    <link rel="stylesheet" href="preferences.css" />
+  </head>
+  <body data-page="home" data-status="disconnected">
+    <aside>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" width="36" height="36" fill="currentColor">
+          <path d="M3 13 9 4h26l-6 9zM3 25l6-9h19l-6 9zM3 35v-7h13l-5 7z" /></svg
+        ><span>Flux</span><small>NEXT</small>
+      </div>
+      <nav>
+        <button class="nav-item active" data-view="home">
+          <i data-icon="home"></i><span data-i18n="nav.home"></span></button
+        ><button class="nav-item" data-view="servers">
+          <i data-icon="servers"></i><span data-i18n="nav.servers"></span
+          ><small id="nav-count"></small></button
+        ><button class="nav-item" data-view="logs">
+          <i data-icon="logs"></i><span data-i18n="nav.logs"></span></button
+        ><button class="nav-item" data-view="settings">
+          <i data-icon="settings"></i><span data-i18n="nav.settings"></span>
+        </button>
+      </nav>
+      <button id="wall-btn" data-i18n-title="wall.title"><i data-icon="picture"></i></button>
+      <div class="rail-foot">
+        <button id="core-link">
+          <i data-icon="cpu"></i><span><b>sing-box</b><small id="core-badge"></small></span
+          ><i class="dot"></i></button
+        ><span id="build"></span>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <div class="wordmark">Flux <small>NEXT</small></div>
+        <h1 id="page-title"></h1>
+        <div id="status-pill" hidden><i class="dot"></i><span></span></div>
+        <div class="spacer"></div>
+        <div class="pref-search">
+          <i data-icon="search"></i>
+          <input
+            id="pref-query"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            data-i18n-placeholder="pref.search"
+            data-i18n-title="pref.search"
+            aria-controls="pref-results"
+          />
+          <kbd>Ctrl F</kbd>
+          <div id="pref-results" hidden></div>
+        </div>
+        <button id="theme-toggle" class="icon-btn" data-i18n-title="nav.themeTitle">
+          <i data-icon="sun"></i>
+        </button>
+        <div class="windows">
+          <button data-action="min" data-i18n-title="new.min"><i data-icon="min"></i></button
+          ><button data-action="max" data-i18n-title="new.max"><i data-icon="max"></i></button
+          ><button data-action="close" data-i18n-title="new.close"><i data-icon="close"></i></button>
+        </div>
+      </header>
+      <div id="content">
+        <section class="view active" id="view-home">
+          <div class="backdrop" aria-hidden="true">
+            <canvas id="scene"></canvas><img alt="" id="city-photo" src="../assets/cities/tokyo.png" /><canvas
+              id="snow"
+            ></canvas>
+          </div>
+          <div class="hero-copy">
+            <div class="kicker"><i class="dot"></i><span id="mode-label"></span></div>
+            <h2 id="hero-status" aria-live="polite"></h2>
+            <span class="timer"><i data-icon="clock"></i><b id="uptime">00:00:00</b></span>
+            <div id="hero-text"></div>
+          </div>
+          <div class="city-tray">
+            <div class="city-dock">
+              <button id="choose">
+                <span id="server-icon"><i data-icon="globe"></i></span>
+                <span class="server-label"><small id="selected-label"></small><b id="hero-server"></b></span>
+                <span id="server-delay"><i data-icon="signal"></i><span id="latency"></span></span
+                ><i data-icon="chevron"></i>
+              </button>
+              <span class="split"></span>
+              <button id="mode">
+                <i data-icon="route"></i
+                ><span class="server-label"><small data-i18n="wall.mode"></small><b id="mode-name"></b></span
+                ><i data-icon="chevron"></i>
+              </button>
+              <button id="power"><i data-icon="power"></i><span id="power-label"></span></button>
+            </div>
+            <div class="stats speeds">
+              <span class="metric"
+                ><i data-icon="down"></i><span data-i18n="new.down"></span><b id="mini-down"></b></span
+              ><span class="metric"
+                ><i data-icon="up"></i><span data-i18n="new.up"></span><b id="mini-up"></b
+              ></span>
+              <button id="btn-charts">
+                <i data-icon="pulse"></i><span data-i18n="wall.stats"></span><i data-icon="right"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+        <dialog id="charts">
+          <div class="dialog-body">
+            <div class="section-head">
+              <h2 data-i18n="new.stats"></h2>
+              <button class="icon-btn" data-dismiss data-i18n-title="new.close">
+                <i data-icon="close"></i>
+              </button>
+            </div>
+            <div class="graphs">
+              <article class="chart box down">
+                <div class="chart-top">
+                  <span class="legend"><i data-icon="down"></i><span data-i18n="new.down"></span></span
+                  ><span class="muted"><span data-i18n="new.total"></span> <b id="total-down"></b></span>
+                </div>
+                <div class="speed"><b id="speed-down">0</b> <span data-i18n="speed.kb"></span></div>
+                <svg viewBox="0 0 400 62" preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="fade-down" x2="0" y2="1">
+                      <stop stop-color="currentColor" stop-opacity=".35" />
+                      <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path id="area-down" fill="url(#fade-down)" />
+                  <path
+                    id="line-down"
+                    fill="none"
+                    stroke="currentColor"
+                    vector-effect="non-scaling-stroke"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <div class="scale"><span data-i18n="new.minute"></span><span data-i18n="new.now"></span></div>
+              </article>
+              <article class="chart box up">
+                <div class="chart-top">
+                  <span class="legend"><i data-icon="up"></i><span data-i18n="new.up"></span></span
+                  ><span class="muted"><span data-i18n="new.total"></span> <b id="total-up"></b></span>
+                </div>
+                <div class="speed"><b id="speed-up">0</b> <span data-i18n="speed.kb"></span></div>
+                <svg viewBox="0 0 400 62" preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="fade-up" x2="0" y2="1">
+                      <stop stop-color="currentColor" stop-opacity=".35" />
+                      <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path id="area-up" fill="url(#fade-up)" />
+                  <path
+                    id="line-up"
+                    fill="none"
+                    stroke="currentColor"
+                    vector-effect="non-scaling-stroke"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <div class="scale"><span data-i18n="new.minute"></span><span data-i18n="new.now"></span></div>
+              </article>
+            </div>
+          </div>
+        </dialog>
+        <dialog id="wall-select">
+          <div class="dialog-body">
+            <div class="section-head">
+              <h2 data-i18n="wall.title"></h2>
+              <button class="icon-btn" data-dismiss data-i18n-title="new.close">
+                <i data-icon="close"></i>
+              </button>
+            </div>
+            <div class="wall-grid">
+              <button class="wall" data-wallpaper="tokyo">
+                <img loading="lazy" src="../assets/cities/tokyo.png" alt="" /><span
+                  data-i18n="wall.tokyo"
+                ></span
+                ><i data-icon="check"></i></button
+              ><button class="wall" data-wallpaper="london">
+                <img loading="lazy" src="../assets/cities/london.png" alt="" /><span
+                  data-i18n="wall.london"
+                ></span
+                ><i data-icon="check"></i></button
+              ><button class="wall" data-wallpaper="newyork">
+                <img loading="lazy" src="../assets/cities/newyork.png" alt="" /><span
+                  data-i18n="wall.newyork"
+                ></span
+                ><i data-icon="check"></i></button
+              ><button class="wall" data-wallpaper="shanghai">
+                <img loading="lazy" src="../assets/cities/shanghai.png" alt="" /><span
+                  data-i18n="wall.shanghai"
+                ></span
+                ><i data-icon="check"></i></button
+              ><button class="wall" data-wallpaper="moscow">
+                <img loading="lazy" src="../assets/cities/moscow.png" alt="" /><span
+                  data-i18n="wall.moscow"
+                ></span
+                ><i data-icon="check"></i></button
+              ><button class="wall" data-wallpaper="mountains">
+                <i class="peaks"></i><span data-i18n="wall.mountains"></span><i data-icon="check"></i>
+              </button>
+            </div>
+            <p data-i18n="wall.hint" class="muted"></p>
+          </div>
+        </dialog>
+        <section class="view" id="view-servers">
+          <div class="section-head">
+            <div class="actions">
+              <button class="filled" id="btn-add">
+                <i data-icon="add"></i><span data-i18n="servers.add"></span>
+              </button>
+              <button id="btn-sub"><i data-icon="link"></i><span data-i18n="servers.sub"></span></button>
+              <button id="btn-clipboard">
+                <i data-icon="clip"></i><span data-i18n="servers.clipboard"></span>
+              </button>
+            </div>
+            <button id="btn-ping-all">
+              <i data-icon="pulse"></i><span data-i18n="servers.pingAll"></span>
+            </button>
+          </div>
+          <div class="subscription-list" id="subscription-list"></div>
+          <div class="filters">
+            <label
+              ><i data-icon="search"></i
+              ><input id="server-search" type="search" data-i18n-placeholder="new.search"
+            /></label>
+            <button id="favorites" aria-pressed="false" data-i18n-title="new.favs">
+              <i data-icon="star"></i>
+            </button>
+            <select id="order" data-i18n-title="new.sort">
+              <option value="default" data-i18n="new.default"></option>
+              <option value="name" data-i18n="new.byName"></option>
+              <option value="ping" data-i18n="new.byPing"></option>
+            </select>
+            <span class="muted" id="servers-count"></span>
+          </div>
+          <div id="server-list"></div>
+          <div class="empty" id="servers-empty">
+            <i data-icon="servers"></i>
+            <h3 data-i18n="servers.emptyTitle"></h3>
+            <p class="muted" data-i18n-html="servers.emptyText"></p>
+            <button id="legacy" class="filled" data-i18n="new.import" hidden></button>
+          </div>
+        </section>
+        <section class="view" id="view-logs">
+          <div class="section-head">
+            <div class="actions">
+              <button id="errors" aria-pressed="false" data-i18n="new.errors"></button
+              ><span id="line-count" class="muted"></span>
+            </div>
+            <button id="btn-clear-logs"><i data-icon="trash"></i><span data-i18n="logs.clear"></span></button>
+          </div>
+          <pre class="box" id="log-panel"></pre>
+        </section>
+        <section class="view" id="view-settings">
+          <div class="settings-shell">
+            <div id="lock-note" class="notice" data-i18n="new.locked" hidden></div>
+            <nav class="settings-tabs" id="settings-tabs">
+              <button class="settings-tab active" data-tab="general">
+                <i data-icon="settings"></i><span data-i18n="settings.tabs.general"></span>
+              </button>
+              <button class="settings-tab" data-tab="connection">
+                <i data-icon="route"></i><span data-i18n="settings.tabs.connection"></span>
+              </button>
+              <button class="settings-tab" data-tab="appearance">
+                <i data-icon="picture"></i><span data-i18n="settings.tabs.appearance"></span>
+              </button>
+              <button class="settings-tab" data-tab="subscriptions">
+                <i data-icon="link"></i><span data-i18n="settings.tabs.subscriptions"></span>
+              </button>
+              <button class="settings-tab" data-tab="advanced">
+                <i data-icon="cpu"></i><span data-i18n="settings.tabs.advanced"></span>
+              </button>
+            </nav>
+
+            <div class="settings-panes">
+              <div class="settings-pane active" data-pane="general">
+                <div class="settings-grid">
+                  <div class="pref-stack">
+                    <button id="pref-city">
+                      <img alt="" />
+                      <span><small data-i18n="wall.title"></small><strong></strong></span>
+                      <i data-icon="picture"></i>
+                    </button>
+                    <div class="card">
+                      <h3 data-i18n="settings.language">Язык</h3>
+                      <div class="segmented theme-seg" id="language-seg">
+                        <button class="seg rippleable" data-language="ru">Русский</button>
+                        <button class="seg rippleable" data-language="en">English</button>
+                      </div>
+                    </div>
+                    <div class="keys card">
+                      <h3 data-i18n="new.keys"></h3>
+                      <div class="info-row"><span data-i18n="new.switch"></span><kbd>Ctrl + Enter</kbd></div>
+                      <div class="info-row"><span data-i18n="new.search"></span><kbd>Ctrl + K</kbd></div>
+                      <div class="info-row"><span data-i18n="nav.settings"></span><kbd>Ctrl + ,</kbd></div>
+                    </div>
+                  </div>
+                  <div class="pref-stack">
+                    <div class="card">
+                      <h3 data-i18n="settings.launch">Запуск</h3>
+                      <label class="switch-row">
+                        <div>
+                          <b data-i18n="settings.launchAtLogin">Запускать при входе</b>
+                          <small data-i18n="settings.launchAtLoginHint"
+                            >Автоматически открывать Flux после входа в систему</small
+                          >
+                        </div>
+                        <input type="checkbox" id="launchAtLogin" class="switch" />
+                      </label>
+                      <label class="switch-row">
+                        <div>
+                          <b data-i18n="settings.startMinimized">Запускать свёрнутым</b>
+                          <small data-i18n="settings.startMinimizedHint"
+                            >При автозапуске не показывать окно</small
+                          >
+                        </div>
+                        <input type="checkbox" id="startMinimized" class="switch" />
+                      </label>
+                      <label class="switch-row">
+                        <div>
+                          <b data-i18n="settings.closeToTray">Сворачивать в трей</b>
+                          <small data-i18n="settings.closeToTrayHint"
+                            >При закрытии окна оставлять Flux в трее</small
+                          >
+                        </div>
+                        <input type="checkbox" id="closeToTray" class="switch" />
+                      </label>
+                      <label class="switch-row">
+                        <div>
+                          <b data-i18n="settings.autoConnect">Автоподключение</b>
+                          <small data-i18n="settings.autoConnectHint"
+                            >Подключаться к выбранному серверу при запуске</small
+                          >
+                        </div>
+                        <input type="checkbox" id="autoConnect" class="switch" />
+                      </label>
+                    </div>
+                    <div class="card">
+                      <h3 data-i18n="pref.latency"></h3>
+                      <label class="switch-row">
+                        <div>
+                          <b data-i18n="settings.autoPing">Периодический пинг</b>
+                          <small data-i18n="settings.autoPingHint"
+                            >Регулярно проверять задержку выбранного сервера</small
+                          >
+                        </div>
+                        <input type="checkbox" id="autoPing" class="switch" />
+                      </label>
+                      <label class="field">
+                        <span data-i18n="settings.pingInterval">Интервал пинга (сек)</span>
+                        <input type="number" id="pingInterval" min="15" max="3600" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-pane" data-pane="connection">
+                <div class="settings-grid">
+                  <div class="card">
+                    <h3 data-i18n="settings.connection">Подключение</h3>
+                    <p class="muted" data-i18n="settings.connectionHint">
+                      Порты, системный прокси и доступ из локальной сети.
+                    </p>
+                    <label class="field">
+                      <span data-i18n="settings.listenPort">Порт mixed</span>
+                      <input type="number" id="listenPort" min="1024" max="65535" />
+                    </label>
+                    <label class="field">
+                      <span data-i18n="settings.clashPort">Порт Clash API</span>
+                      <input type="number" id="clashPort" min="1024" max="65535" />
+                    </label>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.systemProxy">Системный прокси</b>
+                        <small data-i18n="settings.systemProxyHint"
+                          >Включать прокси Windows при подключении</small
+                        >
+                      </div>
+                      <input type="checkbox" id="systemProxy" class="switch" />
+                    </label>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.allowLan">Разрешить локальную сеть</b>
+                        <small data-i18n="settings.allowLanHint"
+                          >Слушать 0.0.0.0 — другие устройства смогут использовать прокси</small
+                        >
+                      </div>
+                      <input type="checkbox" id="allowLan" class="switch" />
+                    </label>
+                  </div>
+
+                  <div class="card">
+                    <h3 data-i18n="settings.routing">Маршрутизация</h3>
+                    <label class="field">
+                      <span data-i18n="settings.proxyMode">Режим прокси</span>
+                      <select id="proxyMode" class="select-input">
+                        <option value="rule" data-i18n="settings.modeRule">По правилам</option>
+                        <option value="global" data-i18n="settings.modeGlobal">Глобальный</option>
+                        <option value="direct" data-i18n="settings.modeDirect">Прямой</option>
+                      </select>
+                    </label>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.bypassLan">Обходить локальную сеть</b>
+                        <small data-i18n="settings.bypassLanHint">Локальные адреса идут напрямую</small>
+                      </div>
+                      <input type="checkbox" id="bypassLan" class="switch" />
+                    </label>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.ipv6">IPv6</b>
+                        <small data-i18n="settings.ipv6Hint">Предпочитать IPv6 при разрешении DNS</small>
+                      </div>
+                      <input type="checkbox" id="ipv6" class="switch" />
+                    </label>
+                    <label class="field">
+                      <span data-i18n="settings.dnsRemote">Удалённый DNS</span>
+                      <input type="text" id="dnsRemote" spellcheck="false" />
+                    </label>
+                    <label class="field">
+                      <span data-i18n="settings.dnsStrategy">Стратегия DNS</span>
+                      <select id="dnsStrategy" class="select-input">
+                        <option value="prefer_ipv4">prefer_ipv4</option>
+                        <option value="prefer_ipv6">prefer_ipv6</option>
+                        <option value="ipv4_only">ipv4_only</option>
+                        <option value="ipv6_only">ipv6_only</option>
+                      </select>
+                    </label>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.autoReconnect">Автопереподключение</b>
+                        <small data-i18n="settings.autoReconnectHint"
+                          >Перезапускать ядро при неожиданном завершении</small
+                        >
+                      </div>
+                      <input type="checkbox" id="autoReconnect" class="switch" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-pane" data-pane="appearance">
+                <div class="card wall-card">
+                  <h3 data-i18n="wall.title"></h3>
+                  <div class="wall-grid">
+                    <button class="wall" data-wallpaper="tokyo">
+                      <img loading="lazy" src="../assets/cities/tokyo.png" alt="" /><span
+                        data-i18n="wall.tokyo"
+                      ></span
+                      ><i data-icon="check"></i></button
+                    ><button class="wall" data-wallpaper="london">
+                      <img loading="lazy" src="../assets/cities/london.png" alt="" /><span
+                        data-i18n="wall.london"
+                      ></span
+                      ><i data-icon="check"></i></button
+                    ><button class="wall" data-wallpaper="newyork">
+                      <img loading="lazy" src="../assets/cities/newyork.png" alt="" /><span
+                        data-i18n="wall.newyork"
+                      ></span
+                      ><i data-icon="check"></i></button
+                    ><button class="wall" data-wallpaper="shanghai">
+                      <img loading="lazy" src="../assets/cities/shanghai.png" alt="" /><span
+                        data-i18n="wall.shanghai"
+                      ></span
+                      ><i data-icon="check"></i></button
+                    ><button class="wall" data-wallpaper="moscow">
+                      <img loading="lazy" src="../assets/cities/moscow.png" alt="" /><span
+                        data-i18n="wall.moscow"
+                      ></span
+                      ><i data-icon="check"></i></button
+                    ><button class="wall" data-wallpaper="mountains">
+                      <i class="peaks"></i><span data-i18n="wall.mountains"></span><i data-icon="check"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="settings-grid">
+                  <div class="card">
+                    <h3 data-i18n="settings.appearance">Внешний вид</h3>
+                    <p class="muted" data-i18n="settings.appearanceHint">
+                      Тема, акцент и эффекты интерфейса.
+                    </p>
+                    <div id="theme-seg">
+                      <button class="seg" data-theme="dark">
+                        <i></i><span data-i18n="settings.themeDark"></span></button
+                      ><button class="seg" data-theme="light">
+                        <i></i><span data-i18n="settings.themeLight"></span></button
+                      ><button class="seg" data-theme="ocean">
+                        <i></i><span data-i18n="new.ocean"></span></button
+                      ><button class="seg" data-theme="dusk"><i></i><span data-i18n="new.dusk"></span></button
+                      ><button class="seg" data-theme="auto">
+                        <i></i><span data-i18n="settings.themeAuto"></span>
+                      </button>
+                    </div>
+                    <h4 data-i18n="new.accent"></h4>
+                    <div class="accent-row" id="accent-row">
+                      <button
+                        class="accent"
+                        data-accent="#9580FF"
+                        style="--swatch: #9580ff"
+                        data-i18n-title="settings.color.purple"
+                      ></button
+                      ><button
+                        class="accent"
+                        data-accent="#4D9AFF"
+                        style="--swatch: #4d9aff"
+                        data-i18n-title="settings.color.blue"
+                      ></button
+                      ><button
+                        class="accent"
+                        data-accent="#2BC4A1"
+                        style="--swatch: #2bc4a1"
+                        data-i18n-title="settings.color.green"
+                      ></button
+                      ><button
+                        class="accent"
+                        data-accent="#FC9856"
+                        style="--swatch: #fc9856"
+                        data-i18n-title="settings.color.orange"
+                      ></button
+                      ><button
+                        class="accent"
+                        data-accent="#F576A6"
+                        style="--swatch: #f576a6"
+                        data-i18n-title="settings.color.pink"
+                      ></button>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <h3 data-i18n="settings.effects">Эффекты</h3>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.snow">Новогодний снег</b>
+                        <small data-i18n="settings.snowHint">Падающий снег на фоне</small>
+                      </div>
+                      <input type="checkbox" id="snowEnabled" class="switch" />
+                    </label>
+                    <label class="field range-field">
+                      <span data-i18n="settings.snowIntensity">Интенсивность снега</span>
+                      <input type="range" id="snowIntensity" min="0.2" max="3" step="0.2" />
+                      <b id="snowIntensityValue">1.0×</b>
+                    </label>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.animations">Анимации</b>
+                        <small data-i18n="settings.animationsHint">Плавные переходы и эффекты</small>
+                      </div>
+                      <input type="checkbox" id="animations" class="switch" />
+                    </label>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.compact">Компактный режим</b>
+                        <small data-i18n="settings.compactHint">Меньше отступов и плотнее карточки</small>
+                      </div>
+                      <input type="checkbox" id="compact" class="switch" />
+                    </label>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.showStats">Статистика в кнопке</b>
+                        <small data-i18n="settings.showStatsHint"
+                          >Показывать скорость и время внутри кнопки</small
+                        >
+                      </div>
+                      <input type="checkbox" id="showStats" class="switch" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-pane" data-pane="subscriptions">
+                <div class="settings-grid">
+                  <div class="card">
+                    <h3 data-i18n="settings.device">Данные устройства</h3>
+                    <p class="muted" data-i18n="settings.subscriptionsHint">
+                      HWID, загрузка и автообновление подписок.
+                    </p>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.hwid">Передавать HWID</b>
+                        <small data-i18n="settings.hwidHint">ID устройства для подписки (x-hwid)</small>
+                      </div>
+                      <input type="checkbox" id="hwidEnabled" class="switch" />
+                    </label>
+                    <label class="field field-column">
+                      <span data-i18n="settings.hwidValue">HWID устройства</span>
+                      <input
+                        type="password"
+                        id="hwidInput"
+                        autocomplete="off"
+                        class="mono"
+                        spellcheck="false"
+                      />
+                    </label>
+                    <div class="settings-actions">
+                      <button class="seg rippleable" id="btn-hwid-copy" data-i18n="settings.hwidCopy">
+                        Копировать
+                      </button>
+                      <button class="seg rippleable" id="btn-hwid-regen" data-i18n="settings.hwidRegen">
+                        Новый HWID
+                      </button>
+                      <span class="muted small" id="hwid-note"></span>
+                    </div>
+                    <label class="field field-column">
+                      <span data-i18n="settings.userAgent">User-Agent</span>
+                      <input type="text" id="userAgent" spellcheck="false" />
+                    </label>
+                    <label class="field">
+                      <span data-i18n="settings.subTimeout">Таймаут загрузки (сек)</span>
+                      <input type="number" id="subTimeout" min="5" max="120" />
+                    </label>
+                  </div>
+
+                  <div class="card">
+                    <h3 data-i18n="settings.schedule">Расписание</h3>
+
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.autoUpdate">Автообновление подписок</b>
+                        <small data-i18n="settings.autoUpdateHint">Обновлять подписки по таймеру</small>
+                      </div>
+                      <input type="checkbox" id="subscriptionAutoUpdate" class="switch" />
+                    </label>
+                    <label class="switch-row">
+                      <div>
+                        <b data-i18n="settings.updateOnLaunch">Обновлять при запуске</b>
+                      </div>
+                      <input type="checkbox" id="subscriptionUpdateOnLaunch" class="switch" />
+                    </label>
+                    <label class="field">
+                      <span data-i18n="settings.updateInterval">Интервал обновления (ч)</span>
+                      <input type="number" id="subscriptionUpdateInterval" min="1" max="168" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-pane" data-pane="advanced">
+                <div class="settings-grid">
+                  <div class="card">
+                    <h3 data-i18n="settings.core">Ядро</h3>
+                    <p class="muted path-text" id="core-path">—</p>
+                    <div class="core-status" id="core-status">проверка…</div>
+                    <button class="seg wide" id="btn-install" hidden data-i18n="pref.install"></button>
+                    <button class="seg rippleable wide" id="btn-core" data-i18n="core.select">
+                      Указать бинарник
+                    </button>
+                    <p class="muted small" data-i18n="settings.coreHint">
+                      Выбирайте только доверенный файл sing-box.exe.
+                    </p>
+                    <label class="field">
+                      <span data-i18n="settings.logLevel">Уровень логов</span>
+                      <select id="logLevel" class="select-input">
+                        <option value="trace">trace</option>
+                        <option value="debug">debug</option>
+                        <option value="info">info</option>
+                        <option value="warn">warn</option>
+                        <option value="error">error</option>
+                        <option value="fatal">fatal</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <div class="card">
+                    <h3 data-i18n="settings.about">О программе</h3>
+                    <p class="muted" data-i18n="settings.aboutHint">
+                      Flux — лёгкий клиент VLESS/VMess на базе sing-box.
+                    </p>
+                    <div class="info-row">
+                      <span data-i18n="settings.appVersion">Версия приложения</span><b id="app-version">—</b>
+                    </div>
+                    <div class="info-row">
+                      <span data-i18n="settings.coreVersion">Версия ядра</span><b id="core-version">—</b>
+                    </div>
+                    <div class="info-row">
+                      <span data-i18n="settings.electronVersion">Electron</span><b id="electron-version">—</b>
+                    </div>
+                    <div class="settings-actions">
+                      <button class="seg" id="btn-versions" data-i18n="pref.versions"></button>
+                      <button class="seg rippleable" id="btn-open-data" data-i18n="settings.openData">
+                        Открыть папку данных
+                      </button>
+                      <button class="seg rippleable" id="btn-reset-settings" data-i18n="settings.reset">
+                        Сбросить настройки
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="confirm" class="dialog">
+      <div class="dialog-body">
+        <h2 id="question"></h2>
+        <p id="details" class="muted"></p>
+        <div class="dialog-actions">
+          <button id="cancel" data-i18n="dialog.add.cancel"></button><button id="yes" class="filled"></button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="add-dialog" class="dialog">
+      <form method="dialog" class="dialog-body">
+        <h2 data-i18n="dialog.add.title">Добавить серверы</h2>
+        <p class="muted" data-i18n="dialog.add.desc">
+          Вставьте одну или несколько ссылок — каждая с новой строки.
+        </p>
+        <textarea
+          id="uri-input"
+          spellcheck="false"
+          data-i18n-placeholder="dialog.add.placeholder"
+          placeholder="vless://uuid@host:443?security=reality&...#name&#10;vmess://eyJ2IjoiMiIs..."
+        ></textarea>
+        <div class="dialog-result" id="dialog-result"></div>
+        <div class="dialog-actions">
+          <button
+            class="seg rippleable"
+            value="cancel"
+            type="button"
+            id="btn-cancel"
+            data-i18n="dialog.add.cancel"
+          >
+            Отмена
+          </button>
+          <button
+            class="seg rippleable filled"
+            value="add"
+            type="button"
+            id="btn-import"
+            data-i18n="dialog.add.import"
+          >
+            Импортировать
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="sub-dialog" class="dialog">
+      <form method="dialog" class="dialog-body">
+        <h2 data-i18n="dialog.sub.title">Добавить подписку</h2>
+        <p class="muted" data-i18n="dialog.sub.desc">
+          Вставьте ссылку подписки — конфигурации скачаются автоматически.
+        </p>
+        <input
+          type="url"
+          id="sub-url"
+          class="text-input"
+          spellcheck="false"
+          data-i18n-placeholder="dialog.sub.urlPlaceholder"
+          placeholder="https://provider.com/sub/xxxxx"
+        />
+        <input
+          type="text"
+          id="sub-name"
+          class="text-input"
+          spellcheck="false"
+          data-i18n-placeholder="dialog.sub.namePlaceholder"
+          placeholder="Название (необязательно)"
+        />
+        <div class="dialog-result" id="sub-result"></div>
+        <div class="dialog-actions">
+          <button class="seg rippleable" type="button" id="btn-sub-cancel" data-i18n="dialog.sub.cancel">
+            Отмена
+          </button>
+          <button class="seg rippleable filled" type="button" id="btn-sub-import" data-i18n="dialog.sub.load">
+            Загрузить
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="i18n.js"></script>
+    <script src="scene.js"></script>
+    <script src="preferences.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

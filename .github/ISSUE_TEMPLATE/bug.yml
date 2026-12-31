@@ -1,0 +1,20 @@
+name: Ошибка в приложении
+description: Проблемы с запуском, подключением или интерфейсом
+body:
+  - type: markdown
+    attributes:
+      value: "Удалите адреса, ссылки на подписки, UUID, HWID и имена пользователей. Не прикладывайте файлы профиля или полные журналы. Для уязвимостей см. SECURITY.md."
+  - type: textarea
+    id: versions
+    attributes:
+      label: Версии и тип установки
+      description: "Настройки → О программе → Копировать версии. Укажите Setup или Portable."
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Как повторить
+      description: "Опишите шаги, ожидаемое поведение и то, что произошло."
+    validations:
+      required: true
